@@ -79,9 +79,13 @@ export default function App() {
     sessions.find(s => s.id === selectedSessionId), 
   [sessions, selectedSessionId]);
 
-  const handleSaveSession = (updated: Session) => {
+  const handleUpdateSession = (updated: Session) => {
     setSessions(prev => prev.map(s => s.id === updated.id ? updated : s));
+  };
+
+  const handleSaveSession = (updated: Session) => {
     setSelectedSessionId(null);
+    fetchSessions();
   };
 
   if (!isLoggedIn) {
@@ -177,6 +181,7 @@ export default function App() {
             session={selectedSession} 
             onClose={() => setSelectedSessionId(null)} 
             onSave={handleSaveSession}
+            onUpdate={handleUpdateSession}
             lang={lang}
           />
         )}

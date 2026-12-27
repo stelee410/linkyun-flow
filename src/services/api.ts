@@ -232,6 +232,19 @@ class ApiService {
     };
   }
 
+  async pushMessage(userId: number, senderAgentId: number, content: string, sessionId?: number): Promise<any> {
+    const body: Record<string, unknown> = {
+      user_id: userId,
+      sender_agent_id: senderAgentId,
+      content,
+    };
+    if (sessionId) body.session_id = sessionId;
+    return this.request('/user/push-messages', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
   async verifySession(sessionId: string | number, verified: boolean): Promise<any> {
     return this.request(`/sessions/${sessionId}/verify`, {
       method: 'PATCH',
@@ -241,15 +254,10 @@ class ApiService {
 
   async updateSessionPrompt(sessionId: string | number, custom_prompt_patch: string, system_prompt?: string): Promise<any> {
     return this.request(`/sessions/${sessionId}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ 
+      method: 'PUT',
+      body: JSON.stringify({
         custom_prompt_patch,
-        customPromptPatch: custom_prompt_patch,
-        session_prompt: custom_prompt_patch,
-        sessionPrompt: custom_prompt_patch,
         system_prompt,
-        systemPrompt: system_prompt,
-        system_instruction: system_prompt
       }),
     });
   }
@@ -265,16 +273,9 @@ class ApiService {
   }
 
   async updateUserPrompt(agentId: string | number, userId: string | number, prompt: string): Promise<any> {
-    // Try POST first as it's the most common for these endpoints
-    // Send both 'prompt' and 'system_prompt' for maximum compatibility
     return this.request(`/agents/${agentId}/users/${userId}/prompt`, {
-      method: 'POST',
-      body: JSON.stringify({ 
-        prompt,
-        system_prompt: prompt,
-        systemPrompt: prompt,
-        system_instruction: prompt
-      }),
+      method: 'PUT',
+      body: JSON.stringify({ prompt }),
     });
   }
 

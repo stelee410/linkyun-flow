@@ -10,10 +10,11 @@ interface ModalProps {
   session: Session;
   onClose: () => void;
   onSave: (updated: Session) => void;
+  onUpdate?: (updated: Session) => void;
   lang: Language;
 }
 
-export const Modal: React.FC<ModalProps> = ({ session, onClose, onSave, lang }) => {
+export const Modal: React.FC<ModalProps> = ({ session, onClose, onSave, onUpdate, lang }) => {
   const [activeTab, setActiveTab] = useState<'stream' | 'logic'>('stream');
   const [message, setMessage] = useState('');
   const [sysPrompt, setSysPrompt] = useState(
@@ -79,8 +80,19 @@ export const Modal: React.FC<ModalProps> = ({ session, onClose, onSave, lang }) 
     if (!message.trim() || isLoading) return;
     setIsLoading(true);
     try {
-      const sentMessage = await api.sendMessage(session.id, message);
-      setMessages(prev => [...prev, sentMessage]);
+      const result = await api.pushMessage(
+        session.user?.id,
+        session.agent?.id,
+        message,
+        session.id
+      );
+      setMessages(prev => [...prev, {
+        id: result.message_id || Date.now(),
+        role: 'assistant',
+        content: message,
+        timestamp: new Date().toISOString(),
+        attachments: [],
+      }]);
       setMessage('');
     } catch (err) {
       console.error('Failed to send message:', err);
@@ -94,26 +106,25 @@ export const Modal: React.FC<ModalProps> = ({ session, onClose, onSave, lang }) 
     try {
       await api.verifySession(session.id, nextState);
       setIsVerified(nextState);
+      const now = new Date().toISOString();
+      onUpdate?.({ ...session, verified: nextState, updated_at: now });
     } catch (err) {
       console.error('Failed to verify session:', err);
     }
   };
 
+  const [commitError, setCommitError] = useState<string | null>(null);
+
   const handleCommit = async () => {
     setIsLoading(true);
+    setCommitError(null);
     try {
       // Update User Level Prompt via the specific endpoint if possible
       if (session.agent?.id && session.user?.id) {
-        try {
-          console.log(`Updating user prompt for agent ${session.agent.id}, user ${session.user.id}`);
-          await api.updateUserPrompt(session.agent.id, session.user.id, sysPrompt);
-        } catch (userPromptErr) {
-          console.warn('Failed to update user prompt via specific endpoint:', userPromptErr);
-        }
+        await api.updateUserPrompt(session.agent.id, session.user.id, sysPrompt);
       }
 
-      // Always update session prompt (custom_prompt_patch) AND system_prompt to ensure sync
-      console.log(`Updating session prompt for session ${session.id}`);
+      // Update session prompt (custom_prompt_patch) AND system_prompt
       await api.updateSessionPrompt(session.id, sessPrompt, sysPrompt);
 
       onSave({
@@ -124,7 +135,9 @@ export const Modal: React.FC<ModalProps> = ({ session, onClose, onSave, lang }) 
         messages: messages,
         creator_handled_at: new Date().toISOString()
       });
-    } catch (err) {
+    } catch (err: any) {
+      const msg = err?.message || 'Failed to save prompts';
+      setCommitError(msg);
       console.error('Failed to update session:', err);
     } finally {
       setIsLoading(false);
@@ -324,9 +337,15 @@ export const Modal: React.FC<ModalProps> = ({ session, onClose, onSave, lang }) 
           </div>
         )}
         
+        {commitError && (
+          <div className="mb-3 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-[11px] font-mono">
+            {commitError}
+          </div>
+        )}
+
         <div className="flex gap-3">
-          <button 
-            onClick={onClose} 
+          <button
+            onClick={onClose}
             className="flex-1 py-3.5 rounded-2xl text-[11px] font-bold text-text-muted bg-bg-main border border-border-main hover:bg-bg-card transition-colors"
           >
             {t.discard}

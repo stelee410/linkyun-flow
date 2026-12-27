@@ -18,14 +18,14 @@ export const SessionItem: React.FC<SessionItemProps> = ({ session, onClick, lang
 
   return (
     <div className="w-full flex justify-center">
-      <motion.div
+      <motion.button
         layout
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.98 }}
         whileTap={{ scale: 0.98 }}
         onClick={onClick}
-        className="relative w-[92%] md:w-[80%] flex items-center gap-4 md:gap-6 p-4 md:p-6 border-b border-border-main hover:bg-brand-purple/5 transition-colors cursor-pointer"
+        className="relative w-[92%] md:w-[80%] flex items-center gap-4 md:gap-6 p-4 md:p-6 border-b border-border-main hover:bg-brand-purple/5 transition-colors cursor-pointer text-left"
       >
         {isNew && (
           <motion.div 
@@ -92,7 +92,7 @@ export const SessionItem: React.FC<SessionItemProps> = ({ session, onClick, lang
             <Activity size={12} className="text-brand-neon" />
           </div>
         </div>
-      </motion.div>
+      </motion.button>
     </div>
   );
 };
